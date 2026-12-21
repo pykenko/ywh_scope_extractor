@@ -58,6 +58,33 @@ python run.py extract --no-raw --scopes-txt scopes.txt
 | `-o, --output FILE` | Output JSON file (default `ywh_programs.json`) |
 | `--delay SECONDS` | Pause between API requests (default `0.5`) |
 
+## Browsing an export: `search.py`
+
+`search.py` reads `ywh_programs.json` (or any export, via `-f`) and works offline, with no login.
+
+```bash
+python search.py
+```
+
+An interactive menu opens:
+
+1. **List programs** or **Search programs** by title, company or slug, then pick one by number. Type text at the list prompt to filter it.
+2. Choose what to read: **overview**, **reward grid**, **in-scope table**, **targets only** (copy-friendly), **out of scope**, **qualifying / non-qualifying vulnerabilities**, **rules**, any **raw API field**, or **everything**. Combine sections with commas, e.g. `3,5`.
+3. **Find a scope target** lists every program with an in-scope target containing your text, e.g. `api.example.com`. Pick one to open its program.
+
+For scripts and pipes:
+
+```bash
+python search.py --list                               # all programs with reward range and scope count
+python search.py --find example.com                   # asset value, program slug and target for each match
+python search.py -p doctolib                          # full report for one program (slug or title)
+python search.py -p doctolib -s rewards -s scopes     # only some sections
+python search.py -p doctolib -s targets > targets.txt # plain target list
+python search.py -p doctolib --raw user_agent         # one field from the raw API data
+```
+
+Sections for `-s`: `overview`, `rewards`, `scopes`, `targets`, `out-of-scope`, `qualifying`, `non-qualifying`, `rules`. Set `NO_COLOR=1` to turn off colors.
+
 ## Logging in with your browser session
 
 This is useful if you sign in with SSO or would rather not type your password into another tool.
@@ -119,10 +146,12 @@ If no token is found, copy the `Authorization: Bearer ...` header from any `api.
 ## Project structure
 
 ```
-run.py                 entry point (UI and terminal modes)
+run.py                 extractor entry point (UI and terminal modes)
+search.py              browse an export in the terminal
 utils/
   api.py               YesWeHack API client, login, summaries, extraction
   browser_auth.py      console snippet and browser-token receiver
+  data.py              export loading and terminal formatting for search.py
   ui_server.py         local web UI server
   ui/index.html        web interface
 ```
