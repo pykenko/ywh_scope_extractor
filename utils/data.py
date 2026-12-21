@@ -70,8 +70,12 @@ def match_programs(programs: list[dict], query: str) -> list[dict]:
             if q in " ".join(str(p["summary"].get(k) or "") for k in ("title", "company", "slug")).lower()]
 
 
-def find_program(programs: list[dict], slug_or_title: str) -> dict | None:
-    q = slug_or_title.lower().strip()
+def find_program(programs: list[dict], ref: str) -> dict | None:
+    """Find a program by its --list number, exact slug/title, or a unique partial match."""
+    q = ref.lower().strip()
+    if q.isdigit():
+        n = int(q)
+        return programs[n - 1] if 1 <= n <= len(programs) else None
     for p in programs:
         if q in ((p["summary"].get("slug") or "").lower(), (p["summary"].get("title") or "").lower()):
             return p
@@ -107,11 +111,11 @@ def _heading(text: str) -> str:
     return "\n" + c(text.upper(), "cyan") + "\n"
 
 
-def program_table(programs: list[dict]) -> str:
+def program_table(numbered: list[tuple[int, dict]]) -> str:
     width = _term_width()
     title_w = max(20, min(50, width - 46))
     lines = [c(f"{'#':>4}  {'Program':<{title_w}}  {'Rewards':<22}  {'Scopes':>6}", "dim")]
-    for i, p in enumerate(programs, 1):
+    for i, p in numbered:
         s = p["summary"]
         title = (s.get("title") or s.get("slug") or "?")
         if s.get("public") is False:

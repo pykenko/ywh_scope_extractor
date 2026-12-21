@@ -60,30 +60,30 @@ python run.py extract --no-raw --scopes-txt scopes.txt
 
 ## Browsing an export: `search.py`
 
-`search.py` reads `ywh_programs.json` (or any export, via `-f`) and works offline, with no login.
+`search.py` reads `ywh_programs.json` (or any export, via `-f`) and works offline, with no login. Every command prints its output and exits, so it never stops to ask for input.
 
 ```bash
-python search.py
+python search.py --list                            # numbered list of all programs
+python search.py --search swiss                    # only matching programs (same numbers as --list)
+python search.py -p 3                              # full report for program #3
+python search.py -p 3 -s rewards -s scopes         # only some sections
+python search.py -p doctolib -s targets > t.txt    # plain target list (a slug or title works too)
+python search.py -p 3 --fields                     # names of all raw API fields
+python search.py -p 3 --raw user_agent             # one raw API field
+python search.py --find example.com                # programs with a matching in-scope target
 ```
 
-An interactive menu opens:
+| Section (`-s`) | Shows |
+| --- | --- |
+| `overview` | Company, link, rewards, report stats, required User-Agent, VPN |
+| `rewards` | Reward grid by severity and asset value |
+| `scopes` | In-scope table with asset value and type |
+| `targets` | In-scope targets only, one per line |
+| `out-of-scope` | Out-of-scope items |
+| `qualifying` / `non-qualifying` | Accepted and excluded vulnerability types |
+| `rules` | Program rules text |
 
-1. **List programs** or **Search programs** by title, company or slug, then pick one by number. Type text at the list prompt to filter it.
-2. Choose what to read: **overview**, **reward grid**, **in-scope table**, **targets only** (copy-friendly), **out of scope**, **qualifying / non-qualifying vulnerabilities**, **rules**, any **raw API field**, or **everything**. Combine sections with commas, e.g. `3,5`.
-3. **Find a scope target** lists every program with an in-scope target containing your text, e.g. `api.example.com`. Pick one to open its program.
-
-For scripts and pipes:
-
-```bash
-python search.py --list                               # all programs with reward range and scope count
-python search.py --find example.com                   # asset value, program slug and target for each match
-python search.py -p doctolib                          # full report for one program (slug or title)
-python search.py -p doctolib -s rewards -s scopes     # only some sections
-python search.py -p doctolib -s targets > targets.txt # plain target list
-python search.py -p doctolib --raw user_agent         # one field from the raw API data
-```
-
-Sections for `-s`: `overview`, `rewards`, `scopes`, `targets`, `out-of-scope`, `qualifying`, `non-qualifying`, `rules`. Set `NO_COLOR=1` to turn off colors.
+Without `-s`, every section is printed. Set `NO_COLOR=1` to turn off colors.
 
 ## Logging in with your browser session
 
