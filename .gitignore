@@ -1,0 +1,21 @@
+# local secrets (no longer used by the tool, but never commit them)
+.env
+.env.*
+
+# extractor output
+ywh_programs*.json
+ywh_scopes_*
+*.csv
+*.txt
+!requirements.txt
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# os / editors
+.DS_Store
+.idea/
+.vscode/

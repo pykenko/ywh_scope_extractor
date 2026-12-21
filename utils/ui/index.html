@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ui-key" content="__UI_KEY__">
+<title>YWH Scope Extractor</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #171a21; --panel-2: #1e222b; --border: #2a2f3a;
+    --text: #e6e8ec; --muted: #8b93a3; --accent: #6c8cff; --accent-2: #4f6fe8;
+    --ok: #3fb950; --warn: #d29922; --bad: #f85149;
+    --crit: #f85149; --high: #f0883e; --med: #d29922; --low: #58a6ff;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  code, pre, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+  a { color: var(--accent); }
+  .hidden { display: none !important; }
+
+  header { display: flex; align-items: center; gap: 16px; padding: 14px 24px;
+    border-bottom: 1px solid var(--border); background: var(--panel); position: sticky; top: 0; z-index: 5; }
+  header h1 { font-size: 16px; margin: 0; font-weight: 600; letter-spacing: .2px; }
+  header .spacer { flex: 1; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--muted); font-size: 12.5px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .dot.on { background: var(--ok); }
+
+  main { max-width: 1280px; margin: 0 auto; padding: 24px; display: grid; gap: 20px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+  .card h2 { margin: 0 0 4px; font-size: 15px; }
+  .card p.sub { margin: 0 0 16px; color: var(--muted); }
+
+  .btn { background: var(--panel-2); border: 1px solid var(--border); padding: 7px 14px; border-radius: 8px;
+    cursor: pointer; white-space: nowrap; }
+  .btn:hover { border-color: #3a4150; }
+  .btn.primary { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
+  .btn.primary:hover { background: var(--accent); }
+  .btn.danger { color: var(--bad); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn.sm { padding: 4px 10px; font-size: 12.5px; }
+
+  input[type=text], input[type=email], input[type=password], input[type=search], select, textarea {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; outline: none; }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  label.field { display: grid; gap: 4px; color: var(--muted); font-size: 12.5px; }
+  label.field input { color: var(--text); font-size: 14px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+  .tab { background: none; border: none; padding: 8px 14px; cursor: pointer; color: var(--muted);
+    border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tab.active { color: var(--text); border-bottom-color: var(--accent); }
+  .msg { margin-top: 12px; font-size: 13px; }
+  .msg.err { color: var(--bad); } .msg.ok { color: var(--ok); } .msg.info { color: var(--muted); }
+  pre.snippet { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px;
+    max-height: 180px; overflow: auto; white-space: pre-wrap; word-break: break-all; margin: 10px 0; }
+  ol.steps { color: var(--muted); padding-left: 18px; margin: 0 0 12px; }
+  ol.steps li { margin: 2px 0; }
+
+  .progress { height: 8px; background: var(--bg); border-radius: 99px; overflow: hidden; border: 1px solid var(--border); }
+  .progress > div { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+  pre.log { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+    height: 150px; overflow: auto; margin: 12px 0 0; color: var(--muted); white-space: pre-wrap; }
+
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  .tile { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+  .tile .v { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tile .k { color: var(--muted); font-size: 12.5px; }
+
+  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .toolbar input[type=search] { flex: 1; min-width: 220px; }
+  .count { color: var(--muted); font-size: 12.5px; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; font-size: 12.5px; position: sticky; top: 0; background: var(--panel); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: var(--panel-2); }
+  .table-wrap { max-height: 65vh; overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
+  .t-title { font-weight: 500; }
+  .t-sub { color: var(--muted); font-size: 12.5px; }
+
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 11.5px; font-weight: 500;
+    border: 1px solid var(--border); color: var(--muted); white-space: nowrap; }
+  .badge.bounty { color: var(--ok); border-color: #2a5a35; }
+  .badge.vdp { color: var(--low); border-color: #2a4466; }
+  .badge.private { color: var(--warn); border-color: #5a4a1f; }
+  .badge.CRITICAL { color: var(--crit); border-color: #6b2a28; }
+  .badge.HIGH { color: var(--high); border-color: #6b4020; }
+  .badge.MEDIUM { color: var(--med); border-color: #5a4a1f; }
+  .badge.LOW { color: var(--low); border-color: #2a4466; }
+
+  .drawer-bg { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 10; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(760px, 100%); background: var(--panel);
+    border-left: 1px solid var(--border); z-index: 11; overflow: auto; padding: 24px; }
+  .drawer h2 { margin: 0; font-size: 18px; }
+  .drawer h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted);
+    margin: 24px 0 8px; display: flex; align-items: center; gap: 10px; }
+  .drawer h3 .btn { text-transform: none; letter-spacing: 0; }
+  .kv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .kv > div { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+  .kv .k { color: var(--muted); font-size: 12px; } .kv .v { font-weight: 500; word-break: break-word; }
+  ul.plain { margin: 0; padding-left: 18px; } ul.plain li { margin: 2px 0; }
+  pre.rules { white-space: pre-wrap; word-break: break-word; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px; max-height: 360px; overflow: auto; }
+  .empty { color: var(--muted); padding: 24px; text-align: center; }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--panel-2);
+    border: 1px solid var(--border); padding: 8px 16px; border-radius: 8px; z-index: 20; }
+  @media (max-width: 800px) { .tiles, .kv, .grid2 { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>YWH Scope Extractor</h1>
+  <span class="spacer"></span>
+  <span class="pill"><span class="dot" id="auth-dot"></span><span id="auth-label">Not logged in</span></span>
+  <label class="btn sm" title="Open a JSON file saved earlier">Open JSON
+    <input type="file" id="file-input" accept=".json,application/json" class="hidden"></label>
+  <button class="btn sm danger hidden" id="logout-btn">Log out</button>
+</header>
+
+<main>
+  <section class="card" id="auth-card">
+    <h2>Log in to YesWeHack</h2>
+    <p class="sub">Your credentials go only to this local app and the YesWeHack API.</p>
+    <div class="tabs">
+      <button class="tab active" data-tab="tab-creds">Email &amp; password</button>
+      <button class="tab" data-tab="tab-browser">Browser session</button>
+      <button class="tab" data-tab="tab-token">Token</button>
+    </div>
+
+    <div id="tab-creds">
+      <form id="login-form">
+        <div class="grid2">
+          <label class="field">Email <input type="email" id="email" autocomplete="username"></label>
+          <label class="field">Password <input type="password" id="password" autocomplete="current-password"></label>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn primary" type="submit">Log in</button>
+        </div>
+      </form>
+      <form id="totp-form" class="hidden" style="margin-top:12px">
+        <div class="row">
+          <label class="field">2FA code <input type="text" id="totp" inputmode="numeric" autocomplete="one-time-code" maxlength="8"></label>
+          <button class="btn primary" type="submit" style="align-self:end">Verify</button>
+        </div>
+      </form>
+    </div>
+
+    <div id="tab-browser" class="hidden">
+      <ol class="steps">
+        <li>Log in at <a href="https://yeswehack.com" target="_blank" rel="noopener noreferrer">yeswehack.com</a> in this browser.</li>
+        <li>Click <b>Generate snippet</b>, then <b>Copy</b>.</li>
+        <li>On yeswehack.com open DevTools (F12) &rarr; Console and paste it (Chrome may ask you to type <code>allow pasting</code>).</li>
+        <li>A small tab opens and confirms; this page logs you in automatically.</li>
+      </ol>
+      <div class="row">
+        <button class="btn primary" id="snippet-btn">Generate snippet</button>
+        <button class="btn hidden" id="copy-snippet-btn">Copy</button>
+      </div>
+      <pre class="snippet hidden" id="snippet"></pre>
+    </div>
+
+    <div id="tab-token" class="hidden">
+      <p class="sub" style="margin-bottom:10px">Paste the value of the <code>Authorization: Bearer …</code> header from any
+        api.yeswehack.com request in your browser's Network tab.</p>
+      <form id="token-form" class="row">
+        <input type="password" id="token" placeholder="eyJ…" style="flex:1;min-width:260px">
+        <button class="btn primary" type="submit">Use token</button>
+      </form>
+    </div>
+    <div class="msg" id="auth-msg"></div>
+  </section>
+
+  <section class="card hidden" id="extract-card">
+    <h2>Extract programs</h2>
+    <p class="sub">Fetches every program your account can access, including private invitations.</p>
+    <div class="row">
+      <input type="text" id="slugs" placeholder="Optional: only these program slugs (comma or space separated)" style="flex:1;min-width:280px">
+      <label class="row" style="gap:6px;color:var(--muted)"><input type="checkbox" id="list-only"> List only (faster, no scopes)</label>
+      <button class="btn primary" id="extract-btn">Start extraction</button>
+      <button class="btn danger hidden" id="stop-btn">Stop</button>
+    </div>
+    <div style="margin-top:14px" class="hidden" id="progress-wrap">
+      <div class="row" style="justify-content:space-between;margin-bottom:6px">
+        <span class="count" id="progress-label"></span><span class="count" id="progress-pct"></span>
+      </div>
+      <div class="progress"><div id="progress-bar"></div></div>
+      <pre class="log" id="log"></pre>
+    </div>
+  </section>
+
+  <section class="card hidden" id="results-card">
+    <div class="row" style="justify-content:space-between;margin-bottom:14px">
+      <div><h2 style="margin:0">Programs</h2><span class="count" id="results-source"></span></div>
+      <div class="row">
+        <button class="btn sm" id="dl-json">Download JSON</button>
+        <button class="btn sm" id="dl-csv">Scopes CSV</button>
+        <button class="btn sm" id="dl-txt">Scopes .txt</button>
+      </div>
+    </div>
+    <div class="tiles">
+      <div class="tile"><div class="v" id="t-programs">0</div><div class="k">Programs</div></div>
+      <div class="tile"><div class="v" id="t-bounty">0</div><div class="k">Paying bounties</div></div>
+      <div class="tile"><div class="v" id="t-scopes">0</div><div class="k">Unique in-scope targets</div></div>
+      <div class="tile"><div class="v" id="t-max">–</div><div class="k">Highest max reward</div></div>
+    </div>
+    <div class="toolbar">
+      <input type="search" id="q" placeholder="Search title, company, scope…">
+      <select id="f-reward"><option value="">All rewards</option><option value="bounty">Bounty</option><option value="vdp">VDP / no bounty</option></select>
+      <select id="f-vis"><option value="">Public &amp; private</option><option value="public">Public</option><option value="private">Private</option></select>
+      <select id="f-type"><option value="">All types</option></select>
+      <select id="sort">
+        <option value="max">Sort: max reward</option>
+        <option value="crit">Sort: top critical</option>
+        <option value="min">Sort: min reward</option>
+        <option value="scopes">Sort: scope count</option>
+        <option value="reports">Sort: reports</option>
+        <option value="updated">Sort: last updated</option>
+        <option value="title">Sort: title</option>
+      </select>
+      <span class="count" id="shown-count"></span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Program</th><th>Type</th><th class="num">Reward range</th>
+          <th class="num" title="Highest critical-severity payout across all reward grids">Top critical</th><th class="num">Scopes</th><th class="num">Reports</th><th>Updated</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="empty hidden" id="no-rows">No programs match your filters.</div>
+    </div>
+  </section>
+</main>
+
+<div class="drawer-bg hidden" id="drawer-bg"></div>
+<aside class="drawer hidden" id="drawer" aria-modal="true" role="dialog"></aside>
+<div class="toast hidden" id="toast"></div>
+
+<script>
+"use strict";
+const KEY = document.querySelector('meta[name="ui-key"]').content;
+const $ = (id) => document.getElementById(id);
+
+function el(tag, props = {}, ...children) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === "class") n.className = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of children.flat()) {
+    if (c == null || c === false) continue;
+    n.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return n;
+}
+async function api(path, body) {
+  const opts = { headers: { "X-UI-Key": KEY } };
+  if (body !== undefined) {
+    opts.method = "POST";
+    opts.headers["Content-Type"] = "application/json";
+    opts.body = JSON.stringify(body);
+  }
+  const r = await fetch(path, opts);
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
+  return data;
+}
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.remove("hidden");
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.add("hidden"), 2200);
+}
+function setMsg(text, kind = "info") { const m = $("auth-msg"); m.textContent = text || ""; m.className = "msg " + kind; }
+const money = (v) => (v == null || v === "" ? "–" : "€" + Number(v).toLocaleString());
+const fmtDate = (s) => (s ? new Date(s).toLocaleDateString() : "–");
+function download(name, text, type) {
+  const a = el("a", { href: URL.createObjectURL(new Blob([text], { type })), download: name });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); toast("Copied"); }
+  catch { toast("Copy failed – select and copy manually"); }
+}
+
+document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => {
+  document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x === t));
+  ["tab-creds", "tab-browser", "tab-token"].forEach((id) => $(id).classList.toggle("hidden", id !== t.dataset.tab));
+  setMsg("");
+}));
+
+async function doLogin(body) {
+  setMsg("Logging in…");
+  try {
+    const r = await api("/api/login", body);
+    if (r.needs_totp) { $("totp-form").classList.remove("hidden"); $("totp").focus(); setMsg("Enter your 2FA code."); }
+    else { setMsg(""); await refresh(); }
+  } catch (e) { setMsg(e.message, "err"); }
+}
+$("login-form").addEventListener("submit", (e) => {
+  e.preventDefault(); doLogin({ email: $("email").value.trim(), password: $("password").value });
+});
+$("totp-form").addEventListener("submit", async (e) => {
+  e.preventDefault(); setMsg("Verifying…");
+  try { await api("/api/totp", { code: $("totp").value }); setMsg(""); await refresh(); }
+  catch (err) { setMsg(err.message, "err"); }
+});
+async function useToken(body) {
+  setMsg("Checking token…");
+  try { await api("/api/token", body); setMsg(""); await refresh(); } catch (e) { setMsg(e.message, "err"); }
+}
+$("token-form").addEventListener("submit", (e) => { e.preventDefault(); useToken({ token: $("token").value }); });
+$("snippet-btn").addEventListener("click", async () => {
+  try {
+    const r = await api("/api/browser/start", {});
+    $("snippet").textContent = r.snippet;
+    $("snippet").classList.remove("hidden"); $("copy-snippet-btn").classList.remove("hidden");
+    setMsg("Waiting for the snippet to run on yeswehack.com…");
+    startPolling();
+  } catch (e) { setMsg(e.message, "err"); }
+});
+$("copy-snippet-btn").addEventListener("click", () => copyText($("snippet").textContent));
+$("logout-btn").addEventListener("click", async () => { await api("/api/logout", {}); $("password").value = ""; await refresh(); });
+
+$("extract-btn").addEventListener("click", async () => {
+  const slugs = $("slugs").value.split(/[\s,]+/).filter(Boolean);
+  try { await api("/api/extract", { slugs, list_only: $("list-only").checked }); startPolling(); }
+  catch (e) { toast(e.message); }
+});
+$("stop-btn").addEventListener("click", () => api("/api/stop", {}));
+
+let pollTimer = null, lastFinished = null;
+function startPolling() { if (!pollTimer) pollTimer = setInterval(refresh, 1000); }
+function stopPolling() { clearInterval(pollTimer); pollTimer = null; }
+
+async function refresh() {
+  let s;
+  try { s = await api("/api/state"); } catch (e) { setMsg("Lost connection to the local server.", "err"); stopPolling(); return; }
+
+  $("auth-dot").classList.toggle("on", s.authenticated);
+  $("auth-label").textContent = s.authenticated ? `Logged in as ${s.user.username || "?"}` : "Not logged in";
+  $("auth-card").classList.toggle("hidden", s.authenticated);
+  $("extract-card").classList.toggle("hidden", !s.authenticated);
+  $("logout-btn").classList.toggle("hidden", !s.authenticated);
+  if (!s.needs_totp) $("totp-form").classList.add("hidden");
+  if (s.browser_error) setMsg(s.browser_error, "err");
+
+  const j = s.job;
+  const showProgress = j.running || j.log.length;
+  $("progress-wrap").classList.toggle("hidden", !showProgress);
+  $("extract-btn").disabled = j.running;
+  $("stop-btn").classList.toggle("hidden", !j.running);
+  if (showProgress) {
+    const pct = j.total ? Math.round((j.done / j.total) * 100) : 0;
+    $("progress-bar").style.width = (j.running ? pct : 100) + "%";
+    $("progress-pct").textContent = j.total ? `${j.done}/${j.total}` : "";
+    $("progress-label").textContent = j.running ? (j.current ? `Fetching ${j.current}…` : "Fetching program list…")
+      : j.error ? "Failed: " + j.error : j.saved_to ? `Done – saved to ${j.saved_to}` : "Done";
+    const log = $("log"), atBottom = log.scrollTop + log.clientHeight >= log.scrollHeight - 4;
+    log.textContent = j.log.join("\n");
+    if (atBottom) log.scrollTop = log.scrollHeight;
+  }
+
+  if (j.finished_at && j.finished_at !== lastFinished) {
+    lastFinished = j.finished_at;
+    if (s.result_count) setData(await api("/api/results"), "Live extraction");
+  }
+  const waitingBrowser = s.browser_waiting && !s.authenticated;
+  if (!j.running && !waitingBrowser) stopPolling();
+}
+
+let DATA = { programs: [] };
+
+function setData(data, source) {
+  if (!data || !Array.isArray(data.programs)) { toast("That file is not an extractor JSON export"); return; }
+  DATA = data;
+  const when = data.extracted_at ? " · extracted " + new Date(data.extracted_at).toLocaleString() : "";
+  $("results-source").textContent = source + when;
+  const types = [...new Set(data.programs.map((p) => p.summary.type).filter(Boolean))].sort();
+  const sel = $("f-type"), cur = sel.value;
+  sel.replaceChildren(el("option", { value: "" }, "All types"), ...types.map((t) => el("option", { value: t }, t)));
+  sel.value = types.includes(cur) ? cur : "";
+  $("results-card").classList.remove("hidden");
+  render();
+}
+
+$("file-input").addEventListener("change", async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try { setData(JSON.parse(await f.text()), f.name); } catch { toast("Could not parse that JSON file"); }
+  e.target.value = "";
+});
+
+const topCritical = (s) => {
+  const v = Object.values(s.reward_grids || {}).map((g) => g?.bounty_critical).filter((x) => x != null);
+  return v.length ? Math.max(...v) : null;
+};
+const scopeCount = (s) => s.scopes_count ?? (s.in_scope || []).length;
+
+function filtered() {
+  const q = $("q").value.trim().toLowerCase();
+  const fr = $("f-reward").value, fv = $("f-vis").value, ft = $("f-type").value;
+  const list = DATA.programs.filter(({ summary: s }) => {
+    if (fr === "bounty" && !s.bounty) return false;
+    if (fr === "vdp" && s.bounty) return false;
+    if (fv === "public" && !s.public) return false;
+    if (fv === "private" && s.public) return false;
+    if (ft && s.type !== ft) return false;
+    if (q) {
+      const hay = [s.title, s.company, s.slug, ...(s.in_scope || []).map((x) => x.scope), ...(s.tags || []).map((t) => t?.name ?? t)]
+        .join(" ").toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  const key = $("sort").value;
+  const by = {
+    max: (s) => -(s.bounty_reward_max ?? -1), crit: (s) => -(topCritical(s) ?? -1), min: (s) => -(s.bounty_reward_min ?? -1),
+    scopes: (s) => -scopeCount(s), reports: (s) => -(s.reports_count ?? -1),
+    updated: (s) => -(Date.parse(s.last_update_at) || 0), title: (s) => (s.title || "").toLowerCase(),
+  }[key];
+  return list.sort((a, b) => { const x = by(a.summary), y = by(b.summary); return x < y ? -1 : x > y ? 1 : 0; });
+}
+
+function render() {
+  const all = DATA.programs.map((p) => p.summary);
+  const scopes = new Set(all.flatMap((s) => (s.in_scope || []).map((x) => x.scope).filter(Boolean)));
+  const maxes = all.map((s) => s.bounty_reward_max).filter((v) => v != null);
+  $("t-programs").textContent = all.length.toLocaleString();
+  $("t-bounty").textContent = all.filter((s) => s.bounty).length.toLocaleString();
+  $("t-scopes").textContent = scopes.size.toLocaleString();
+  $("t-max").textContent = maxes.length ? money(Math.max(...maxes)) : "–";
+
+  const list = filtered();
+  $("shown-count").textContent = `${list.length} of ${all.length}`;
+  $("no-rows").classList.toggle("hidden", list.length > 0);
+  $("rows").replaceChildren(...list.map((p) => {
+    const s = p.summary;
+    return el("tr", { onclick: () => openDrawer(p) },
+      el("td", {},
+        el("div", { class: "t-title" }, s.title || s.slug),
+        el("div", { class: "t-sub" }, s.company || "", " ",
+          s.public === false ? el("span", { class: "badge private" }, "private") : null)),
+      el("td", {}, s.bounty ? el("span", { class: "badge bounty" }, "bounty") : el("span", { class: "badge vdp" }, s.vdp ? "VDP" : "no bounty"),
+        el("div", { class: "t-sub" }, s.type || "")),
+      el("td", { class: "num" }, s.bounty ? `${money(s.bounty_reward_min)} – ${money(s.bounty_reward_max)}` : "–"),
+      el("td", { class: "num" }, money(topCritical(s))),
+      el("td", { class: "num" }, scopeCount(s) ?? "–"),
+      el("td", { class: "num" }, s.reports_count != null ? s.reports_count.toLocaleString() : "–"),
+      el("td", { class: "t-sub" }, fmtDate(s.last_update_at)));
+  }));
+}
+["q", "f-reward", "f-vis", "f-type", "sort"].forEach((id) => $(id).addEventListener("input", render));
+
+const GRID_LABELS = {
+  reward_grid_default: "Default", reward_grid_very_low: "Asset: very low", reward_grid_low: "Asset: low",
+  reward_grid_medium: "Asset: medium", reward_grid_high: "Asset: high", reward_grid_critical: "Asset: critical",
+};
+function kv(pairs) {
+  return el("div", { class: "kv" }, pairs.filter(([, v]) => v != null && v !== "")
+    .map(([k, v]) => el("div", {}, el("div", { class: "k" }, k), el("div", { class: "v" }, v))));
+}
+function list(items) {
+  const xs = (items || []).map((x) => (typeof x === "string" ? x : x?.name ?? x?.scope ?? JSON.stringify(x)));
+  return xs.length ? el("ul", { class: "plain" }, xs.map((x) => el("li", {}, x))) : el("div", { class: "t-sub" }, "None listed");
+}
+function openDrawer(p) {
+  const s = p.summary;
+  const grids = Object.entries(s.reward_grids || {});
+  const stats = Object.assign({}, s.stats || {});
+  const inScope = s.in_scope || [];
+  const d = $("drawer");
+  d.replaceChildren(...[
+    el("div", { class: "row", style: "justify-content:space-between;align-items:flex-start" },
+      el("div", {}, el("h2", {}, s.title || s.slug),
+        el("div", { class: "t-sub" }, s.company || "", " · ",
+          el("a", { href: s.url, target: "_blank", rel: "noopener noreferrer" }, "open on YesWeHack"))),
+      el("button", { class: "btn sm", onclick: closeDrawer }, "Close ✕")),
+    el("div", { class: "row", style: "margin-top:10px" },
+      s.bounty ? el("span", { class: "badge bounty" }, "bounty") : el("span", { class: "badge vdp" }, s.vdp ? "VDP" : "no bounty"),
+      el("span", { class: "badge" + (s.public === false ? " private" : "") }, s.public === false ? "private" : "public"),
+      s.type ? el("span", { class: "badge" }, s.type) : null,
+      ...(s.tags || []).map((t) => el("span", { class: "badge" }, t?.name ?? t))),
+
+    el("h3", {}, "Overview"),
+    kv([
+      ["Reward range", s.bounty ? `${money(s.bounty_reward_min)} – ${money(s.bounty_reward_max)}` : "–"],
+      ["Reports", s.reports_count?.toLocaleString()],
+      ["Scopes", scopeCount(s)],
+      ["Reports last 7 days", stats.total_reports_last7_days],
+      ["Avg. first response (days)", stats.average_first_time_response],
+      ["Last updated", fmtDate(s.last_update_at)],
+      ["Required User-Agent", s.required_user_agent],
+      ["VPN required", s.vpn_active == null ? null : s.vpn_active ? "yes" : "no"],
+    ]),
+
+    grids.length ? [el("h3", {}, "Reward grid"),
+      el("table", {},
+        el("thead", {}, el("tr", {}, el("th", {}, "Grid"), ...["Low", "Medium", "High", "Critical"].map((x) => el("th", { class: "num" }, x)))),
+        el("tbody", {}, grids.map(([k, g]) => el("tr", { style: "cursor:default" },
+          el("td", {}, GRID_LABELS[k] || k),
+          ...["bounty_low", "bounty_medium", "bounty_high", "bounty_critical"].map((c) => el("td", { class: "num" }, money(g?.[c])))))))] : null,
+
+    el("h3", {}, `In scope (${inScope.length})`,
+      inScope.length ? el("button", { class: "btn sm", onclick: () => copyText(inScope.map((x) => x.scope).join("\n")) }, "Copy all") : null),
+    inScope.length ? el("table", {},
+      el("thead", {}, el("tr", {}, el("th", {}, "Target"), el("th", {}, "Type"), el("th", {}, "Asset value"))),
+      el("tbody", {}, inScope.map((x) => el("tr", { style: "cursor:default" },
+        el("td", { class: "mono" }, x.scope || "", x.description ? el("div", { class: "t-sub" }, x.description) : null),
+        el("td", { class: "t-sub" }, x.type_name || x.type || ""),
+        el("td", {}, x.asset_value ? el("span", { class: "badge " + x.asset_value }, x.asset_value) : "–")))))
+      : el("div", { class: "t-sub" }, "No scopes in this export (was it extracted with “list only”?)"),
+
+    el("h3", {}, "Out of scope"), list(s.out_of_scope),
+    el("h3", {}, "Qualifying vulnerabilities"), list(s.qualifying_vulnerabilities),
+    el("h3", {}, "Non-qualifying vulnerabilities"), list(s.non_qualifying_vulnerabilities),
+    s.rules ? [el("h3", {}, "Rules"), el("pre", { class: "rules" }, s.rules)] : null,
+    p.raw ? [el("h3", {}, "Raw API data",
+      el("button", { class: "btn sm", onclick: () => copyText(JSON.stringify(p.raw, null, 2)) }, "Copy")),
+      el("details", {}, el("summary", { class: "t-sub", style: "cursor:pointer" }, "Show"),
+        el("pre", { class: "rules" }, JSON.stringify(p.raw, null, 2)))] : null,
+  ].flat().filter(Boolean));
+  d.scrollTop = 0;
+  d.classList.remove("hidden"); $("drawer-bg").classList.remove("hidden");
+}
+function closeDrawer() { $("drawer").classList.add("hidden"); $("drawer-bg").classList.add("hidden"); }
+$("drawer-bg").addEventListener("click", closeDrawer);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
+
+const stamp = () => new Date().toISOString().slice(0, 10);
+$("dl-json").addEventListener("click", () => download(`ywh_programs_${stamp()}.json`, JSON.stringify(DATA, null, 2), "application/json"));
+$("dl-txt").addEventListener("click", () => {
+  const set = new Set(filtered().flatMap((p) => (p.summary.in_scope || []).map((x) => x.scope).filter(Boolean)));
+  download(`ywh_scopes_${stamp()}.txt`, [...set].sort().join("\n") + "\n", "text/plain");
+});
+$("dl-csv").addEventListener("click", () => {
+  const q = (v) => {
+    let t = String(v ?? "");
+    if (/^[=+\-@]/.test(t)) t = "'" + t; // stop spreadsheet formula injection
+    return '"' + t.replace(/"/g, '""') + '"';
+  };
+  const rows = [["program", "slug", "company", "public", "bounty", "min_reward", "max_reward", "scope", "scope_type", "asset_value"]];
+  for (const { summary: s } of filtered())
+    for (const x of s.in_scope || [])
+      rows.push([s.title, s.slug, s.company, s.public, s.bounty, s.bounty_reward_min, s.bounty_reward_max, x.scope, x.type, x.asset_value]);
+  download(`ywh_scopes_${stamp()}.csv`, rows.map((r) => r.map(q).join(",")).join("\n") + "\n", "text/csv");
+});
+
+refresh();
+</script>
+</body>
+</html>
